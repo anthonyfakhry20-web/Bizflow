@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BizFlow 4.0 | Small Business Manager</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f3f6fb;color:#172033}
+header{background:#172b4d;color:#fff;padding:20px 22px}header h1{margin:0}header p{margin:6px 0 0;color:#cbd5e1}
+main{max-width:1200px;margin:22px auto;padding:0 15px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+button{border:0;border-radius:7px;padding:11px 14px;font-weight:700;cursor:pointer}
+nav button{background:#fff;color:#334155;border:1px solid #d7deea}nav button.active,.primary{background:#2563eb;color:#fff}
+.secondary{background:#e2e8f0;color:#1e293b}.danger{background:#fee2e2;color:#b91c1c}
+.page.hidden{display:none}.panel,.card{background:#fff;border-radius:12px;padding:20px;box-shadow:0 2px 9px #0f172a0a;margin-bottom:17px}
+.panel h2{margin:0 0 15px}.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:17px}
+.card p{color:#64748b;margin:0 0 8px}.card h2{margin:0;font-size:24px}
+form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+label{display:block;font-weight:700;font-size:13px;margin-bottom:6px}
+input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:7px;background:white;font-size:15px}
+.full{grid-column:1/-1}.note{font-size:13px;color:#64748b;line-height:1.5}.message{display:none;padding:11px;border-radius:7px;margin:0 0 14px}.message.success{display:block;background:#dcfce7;color:#166534}.message.error{display:block;background:#fee2e2;color:#991b1b}
+.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:620px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid #e5eaf1}th{font-size:12px;color:#64748b}.right{text-align:right}.pill{display:inline-block;padding:4px 8px;border-radius:20px;font-size:12px;background:#e2e8f0}.low{background:#fef3c7;color:#92400e}.out{background:#fee2e2;color:#991b1b}.good{background:#dcfce7;color:#166534}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}.inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.inline select{max-width:300px}.empty{color:#64748b;padding:14px 0}
+@media(max-width:760px){.summary{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}}
+@media(max-width:520px){.summary{grid-template-columns:1fr}form{grid-template-columns:1fr}.full{grid-column:auto}header{padding:17px}}
+</style>
+</head>
+<body>
+<header><h1>BizFlow</h1><p>Simple Accounting & Inventory for Small Businesses · Version 4.0</p></header>
+<main>
+<nav id="navigation">
+<button class="active" data-page="dashboard">Dashboard</button>
+<button data-page="products">Products</button>
+<button data-page="purchase">Purchase Stock</button>
+<button data-page="sale">Record Sale</button>
+<button data-page="debit">Debit Entry</button>
+<button data-page="credit">Credit Entry</button>
+<button data-page="journal">Journal</button>
+<button data-page="accounts">Accounts</button>
+<button data-page="balance">Balance Sheet</button>
+</nav>
+
+<section id="dashboard" class="page">
+<div class="summary">
+<div class="card"><p>Total Assets</p><h2 id="totalAssets">$0.00</h2></div>
+<div class="card"><p>Total Liabilities</p><h2 id="totalLiabilities">$0.00</h2></div>
+<div class="card"><p>Net Income</p><h2 id="netIncome">$0.00</h2></div>
+<div class="card"><p>Inventory Value</p><h2 id="inventoryValue">$0.00</h2></div>
+</div>
+<div class="summary">
+<div class="card"><p>Products</p><h2 id="productCount">0</h2></div>
+<div class="card"><p>Units in Stock</p><h2 id="unitsInStock">0</h2></div>
+<div class="card"><p>Sales Revenue</p><h2 id="salesRevenue">$0.00</h2></div>
+<div class="card"><p>Cost of Goods Sold</p><h2 id="cogsTotal">$0.00</h2></div>
+</div>
+<div class="panel"><h2>Low-stock alerts</h2><div id="lowStockList" class="note">No low-stock products.</div></div>
+<div class="panel"><h2>Recent activity</h2><div class="table-wrap"><table><thead><tr><th>Date</th><th>Activity</th><th>Amount</th></tr></thead><tbody id="recentActivity"></tbody></table></div></div>
+</section>
+
+<section id="products" class="page hidden">
+<div class="panel"><h2>Add a product</h2><div id="productMessage" class="message"></div>
+<form id="productForm">
+<div><label for="productName">Product name</label><input id="productName" required maxlength="80" placeholder="e.g. Bottled water"></div>
+<div><label for="productSku">Product code (optional)</label><input id="productSku" maxlength="40" placeholder="e.g. WAT-001"></div>
+<div><label for="sellingPrice">Selling price (USD)</label><input id="sellingPrice" type="number" min="0.01" step="0.01" required></div>
+<div><label for="lowStock">Low-stock alert quantity</label><input id="lowStock" type="number" min="0" step="1" value="5" required></div>
+<div class="full"><button class="primary">Add product</button></div>
+</form><p class="note">After adding a product, use Purchase Stock to enter the quantity and purchase cost. This keeps inventory valuation accurate.</p>
+</div>
+<div class="panel"><h2>Product inventory</h2><div class="table-wrap"><table><thead><tr><th>Product</th><th>Code</th><th>In stock</th><th>Avg. cost</th><th>Selling price</th><th>Stock value</th><th>Status</th></tr></thead><tbody id="productTable"></tbody></table></div></div>
+</section>
+
+<section id="purchase" class="page hidden">
+<div class="panel"><h2>Purchase stock</h2><div id="purchaseMessage" class="message"></div>
+<form id="purchaseForm">
+<div><label for="purchaseProduct">Product</label><select id="purchaseProduct" required></select></div>
+<div><label for="purchaseQty">Quantity purchased</label><input id="purchaseQty" type="number" min="1" step="1" required></div>
+<div><label for="purchaseUnitCost">Cost per unit (USD)</label><input id="purchaseUnitCost" type="number" min="0.01" step="0.01" required></div>
+<div><label for="purchasePayment">Paid using</label><select id="purchasePayment"><option value="cash">Cash</option><option value="bank">Bank</option><option value="payable">Accounts Payable (credit purchase)</option></select></div>
+<div><label for="purchaseDate">Date</label><input id="purchaseDate" type="date" required></div>
+<div class="full"><button class="primary">Save purchase</button></div>
+</form><p class="note">A purchase increases Inventory and reduces Cash/Bank, or increases Accounts Payable if bought on credit. The product's average cost is recalculated automatically.</p>
+</div></section>
+
+<section id="sale" class="page hidden">
+<div class="panel"><h2>Record a sale</h2><div id="saleMessage" class="message"></div>
+<form id="saleForm">
+<div><label for="saleProduct">Product</label><select id="saleProduct" required></select></div>
+<div><label for="saleQty">Quantity sold</label><input id="saleQty" type="number" min="1" step="1" required></div>
+<div><label for="saleUnitPrice">Selling price per unit (USD)</label><input id="saleUnitPrice" type="number" min="0.01" step="0.01" required></div>
+<div><label for="salePayment">Customer paid into</label><select id="salePayment"><option value="cash">Cash</option><option value="bank">Bank</option><option value="receivable">Accounts Receivable (customer owes)</option></select></div>
+<div><label for="saleDate">Date</label><input id="saleDate" type="date" required></div>
+<div class="full"><button class="primary">Save sale and update stock</button></div>
+</form><p class="note">BizFlow checks available stock before saving. It records Sales Revenue and Cost of Goods Sold, then reduces Inventory automatically.</p>
+</div></section>
+
+<section id="debit" class="page hidden">
+<div class="panel"><h2>Record a debit entry</h2><div id="debitMessage" class="message"></div>
+<form id="debitForm">
+<div><label for="debitDate">Date</label><input id="debitDate" type="date" required></div>
+<div><label for="debitAccount">Debit account</label><select id="debitAccount" required></select></div>
+<div><label for="debitAmount">Amount (USD)</label><input id="debitAmount" type="number" min="0.01" step="0.01" required></div>
+<div class="full"><button class="primary">Save pending debit</button></div>
+</form><p class="note">This debit stays pending until you match it with an equal credit entry. Pending entries do not affect account balances.</p>
+</div><div class="panel"><h2>Pending debit entries</h2><div id="pendingDebits" class="note"></div></div>
+</section>
+
+<section id="credit" class="page hidden">
+<div class="panel"><h2>Record a credit entry</h2><div id="creditMessage" class="message"></div>
+<form id="creditForm">
+<div><label for="creditDate">Date</label><input id="creditDate" type="date" required></div>
+<div><label for="creditAccount">Credit account</label><select id="creditAccount" required></select></div>
+<div><label for="creditAmount">Amount (USD)</label><input id="creditAmount" type="number" min="0.01" step="0.01" required></div>
+<div class="full"><button class="primary">Save pending credit</button></div>
+</form><p class="note">This credit stays pending until you match it with an equal debit entry. Pending entries do not affect account balances.</p>
+</div><div class="panel"><h2>Pending credit entries</h2><div id="pendingCredits" class="note"></div></div>
+</section>
+
+<section id="journal" class="page hidden"><div class="panel"><h2>General journal</h2><p class="note">Completed transactions are shown as balanced debit and credit lines. Sales and purchases are posted automatically.</p><div class="table-wrap"><table><thead><tr><th>Date</th><th>Account</th><th>Debit</th><th>Credit</th><th>Source</th></tr></thead><tbody id="journalRows"></tbody></table></div></div></section>
+<section id="accounts" class="page hidden"><div class="panel"><h2>Chart of Accounts</h2><div class="table-wrap"><table><thead><tr><th>Code</th><th>Account</th><th>Type</th><th>Balance</th></tr></thead><tbody id="accountRows"></tbody></table></div></div></section>
+<section id="balance" class="page hidden"><div class="panel"><h2>Balance Sheet</h2><div class="table-wrap"><table><thead><tr><th>Account</th><th>Category</th><th class="right">Balance</th></tr></thead><tbody id="balanceRows"></tbody></table></div><h3 id="balanceTotals"></h3><p id="balanceCheck" class="note"></p></div></section>
+</main>
+<script>
+const STORE="bizflowLedgerV4", OLD="bizflowJournal";
+const accounts=[
+{id:"cash",code:"1000",name:"Cash",type:"Asset"},{id:"bank",code:"1010",name:"Bank",type:"Asset"},
+{id:"receivable",code:"1100",name:"Accounts Receivable",type:"Asset"},{id:"inventory",code:"1200",name:"Inventory",type:"Asset"},
+{id:"payable",code:"2000",name:"Accounts Payable",type:"Liability"},{id:"loan",code:"2100",name:"Loans Payable",type:"Liability"},
+{id:"capital",code:"3000",name:"Owner's Capital",type:"Equity"},{id:"retained",code:"3100",name:"Retained Earnings",type:"Equity"},
+{id:"sales",code:"4000",name:"Sales Revenue",type:"Revenue"},{id:"otherRevenue",code:"4100",name:"Other Revenue",type:"Revenue"},
+{id:"rent",code:"5000",name:"Rent Expense",type:"Expense"},{id:"supplies",code:"5100",name:"Supplies Expense",type:"Expense"},
+{id:"utilities",code:"5200",name:"Utilities Expense",type:"Expense"},{id:"cogs",code:"5300",name:"Cost of Goods Sold",type:"Expense"}
+];
+const money=n=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(Number(n)||0);
+const today=()=>new Date().toLocaleDateString("en-CA");
+let state=loadState();
+function blankState(){return {transactions:[],products:[],pendingDebits:[],pendingCredits:[]};}
+function loadState(){
+ try{
+  const saved=localStorage.getItem(STORE);
+  if(saved){const parsed=JSON.parse(saved);return {...blankState(),...parsed};}
+  const old=JSON.parse(localStorage.getItem(OLD)||"[]");
+  const migrated=blankState();
+  old.forEach(e=>{
+   if(!e||!e.debitAccount||!e.creditAccount||!Number(e.amount))return;
+   migrated.transactions.push({id:e.id||crypto.randomUUID(),date:e.date||today(),source:"Old BizFlow transaction",lines:[
+    {accountId:e.debitAccount,debit:Number(e.amount),credit:0},
+    {accountId:e.creditAccount,debit:0,credit:Number(e.amount)}
+   ]});
+  });
+  localStorage.setItem(STORE,JSON.stringify(migrated));
+  return migrated;
+ }catch(err){alert("BizFlow could not read saved data. Do not clear browser storage; contact support before proceeding.");return blankState();}
+}
+function save(){localStorage.setItem(STORE,JSON.stringify(state));}
+function account(id){return accounts.find(a=>a.id===id)||{name:"Unknown account",type:"Unknown"};}
+function balance(id){
+ const a=account(id);let d=0,c=0;
+ state.transactions.forEach(t=>(t.lines||[]).forEach(l=>{if(l.accountId===id){d+=Number(l.debit)||0;c+=Number(l.credit)||0;}}));
+ return ["Asset","Expense"].includes(a.type)?d-c:c-d;
+}
+function total(type){return accounts.filter(a=>a.type===type).reduce((s,a)=>s+balance(a.id),0);}
+function income(){return total("Revenue")-total("Expense");}
+function post(date,source,lines){
+ state.transactions.push({id:crypto.randomUUID(),date,source,lines});
+ save();renderAll();
+}
+function show(id,text,kind){const el=document.getElementById(id);el.textContent=text;el.className="message "+kind;}
+function fillAccountSelect(id){
+ const el=document.getElementById(id);el.replaceChildren();
+ accounts.forEach(a=>{const o=document.createElement("option");o.value=a.id;o.textContent=a.code+" - "+a.name;el.appendChild(o);});
+}
+function fillProductSelect(id){
+ const el=document.getElementById(id);el.replaceChildren();
+ const first=document.createElement("option");first.value="";first.textContent="Choose a product";el.appendChild(first);
+ state.products.forEach(p=>{const o=document.createElement("option");o.value=p.id;o.textContent=p.name+" ("+p.qty+" in stock)";el.appendChild(o);});
+}
+function cell(row,text,cls){const td=document.createElement("td");td.textContent=text;if(cls)td.className=cls;row.appendChild(td);return td;}
+function renderProducts(){
+ const body=document.getElementById("productTable");body.replaceChildren();
+ state.products.forEach(p=>{const r=body.insertRow();cell(r,p.name);cell(r,p.sku||"—");cell(r,String(p.qty));cell(r,money(p.avgCost));cell(r,money(p.price));cell(r,money(p.qty*p.avgCost));
+  const status=p.qty<=0?"Out of stock":p.qty<=p.lowStock?"Low stock":"Available";const c=cell(r,status);c.innerHTML="";const span=document.createElement("span");span.className="pill "+(p.qty<=0?"out":p.qty<=p.lowStock?"low":"good");span.textContent=status;c.appendChild(span);
+ });
+ if(!state.products.length){const r=body.insertRow();cell(r,"No products yet. Add your first product above.").colSpan=7;}
+ fillProductSelect("purchaseProduct");fillProductSelect("saleProduct");
+}
+function renderPending(){
+ ["pendingDebits","pendingCredits"].forEach((id,idx)=>{
+  const debit=idx===0,items=debit?state.pendingDebits:state.pendingCredits,el=document.getElementById(id);el.replaceChildren();
+  if(!items.length){el.textContent="No pending entries.";return;}
+  items.forEach(item=>{
+   const wrap=document.createElement("div");wrap.style.cssText="padding:12px 0;border-bottom:1px solid #e2e8f0";
+   const label=document.createElement("div");label.textContent=item.date+" · "+account(item.accountId).name+" · "+money(item.amount);wrap.appendChild(label);
+   const row=document.createElement("div");row.className="inline";row.style.marginTop="8px";
+   const select=document.createElement("select");const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent=debit?"Match with equal credit":"Match with equal debit";select.appendChild(placeholder);
+   const matches=(debit?state.pendingCredits:state.pendingDebits).filter(x=>Math.abs(x.amount-item.amount)<0.005);
+   matches.forEach(m=>{const o=document.createElement("option");o.value=m.id;o.textContent=account(m.accountId).name+" · "+m.date+" · "+money(m.amount);select.appendChild(o);});
+   const btn=document.createElement("button");btn.className="primary";btn.textContent="Match";btn.disabled=!matches.length;
+   btn.addEventListener("click",()=>matchPending(item.id,select.value,debit));
+   row.append(select,btn);wrap.appendChild(row);el.appendChild(wrap);
+  });
+ });
+}
+function matchPending(id,otherId,isDebit){
+ if(!otherId){alert("Choose an equal amount entry first.");return;}
+ const a=(isDebit?state.pendingDebits:state.pendingCredits).find(x=>x.id===id);
+ const b=(isDebit?state.pendingCredits:state.pendingDebits).find(x=>x.id===otherId);
+ if(!a||!b||Math.abs(a.amount-b.amount)>=0.005)return;
+ const d=isDebit?a:b,c=isDebit?b:a;
+ state.transactions.push({id:crypto.randomUUID(),date:d.date>c.date?d.date:c.date,source:"Manual matched entry",lines:[
+  {accountId:d.accountId,debit:d.amount,credit:0},{accountId:c.accountId,debit:0,credit:c.amount}
+ ]});
+ state.pendingDebits=state.pendingDebits.filter(x=>x.id!==d.id);state.pendingCredits=state.pendingCredits.filter(x=>x.id!==c.id);
+ save();renderAll();
+}
+function renderJournal(){
+ const body=document.getElementById("journalRows");body.replaceChildren();
+ [...state.transactions].reverse().forEach(t=>(t.lines||[]).forEach(l=>{const r=body.insertRow();cell(r,t.date);cell(r,account(l.accountId).name);cell(r,l.debit?money(l.debit):"");cell(r,l.credit?money(l.credit):"");cell(r,t.source||"Transaction");}));
+ if(!body.rows.length){const r=body.insertRow();cell(r,"No completed transactions.").colSpan=5;}
+}
+function renderAccounts(){
+ const body=document.getElementById("accountRows");body.replaceChildren();
+ accounts.forEach(a=>{const r=body.insertRow();cell(r,a.code);cell(r,a.name);cell(r,a.type);cell(r,money(balance(a.id)));});
+}
+function renderBalance(){
+ const body=document.getElementById("balanceRows");body.replaceChildren();
+ accounts.filter(a=>["Asset","Liability","Equity"].includes(a.type)).forEach(a=>{const r=body.insertRow();cell(r,a.name);cell(r,a.type);cell(r,money(balance(a.id)),"right");});
+ const assets=total("Asset"),liab=total("Liability"),equity=total("Equity")+income(),diff=assets-liab-equity;
+ document.getElementById("balanceTotals").textContent="Assets: "+money(assets)+" | Liabilities + Equity: "+money(liab+equity);
+ const check=document.getElementById("balanceCheck");check.textContent=Math.abs(diff)<0.01?"The balance sheet is balanced.":"Balance sheet difference: "+money(diff);check.style.color=Math.abs(diff)<0.01?"#15803d":"#dc2626";
+}
+function renderDashboard(){
+ document.getElementById("totalAssets").textContent=money(total("Asset"));document.getElementById("totalLiabilities").textContent=money(total("Liability"));
+ document.getElementById("netIncome").textContent=money(income());document.getElementById("inventoryValue").textContent=money(balance("inventory"));
+ document.getElementById("productCount").textContent=state.products.length;document.getElementById("unitsInStock").textContent=state.products.reduce((s,p)=>s+p.qty,0);
+ document.getElementById("salesRevenue").textContent=money(balance("sales"));document.getElementById("cogsTotal").textContent=money(balance("cogs"));
+ const low=state.products.filter(p=>p.qty<=p.lowStock),el=document.getElementById("lowStockList");el.replaceChildren();
+ if(!low.length)el.textContent="No low-stock products.";
+ low.forEach(p=>{const div=document.createElement("div");div.textContent=p.name+": "+p.qty+" remaining";div.style.padding="5px 0";el.appendChild(div);});
+ const body=document.getElementById("recentActivity");body.replaceChildren();
+ [...state.transactions].reverse().slice(0,7).forEach(t=>{const r=body.insertRow();cell(r,t.date);cell(r,t.source||"Transaction");const amount=(t.lines||[]).reduce((s,l)=>s+(Number(l.debit)||0),0);cell(r,money(amount));});
+ if(!body.rows.length){const r=body.insertRow();cell(r,"No activity yet.").colSpan=3;}
+}
+function renderAll(){renderDashboard();renderProducts();renderPending();renderJournal();renderAccounts();renderBalance();}
+document.getElementById("productForm").addEventListener("submit",e=>{
+ e.preventDefault();const name=document.getElementById("productName").value.trim(),sku=document.getElementById("productSku").value.trim(),price=Number(document.getElementById("sellingPrice").value),low=Number(document.getElementById("lowStock").value);
+ if(!name||price<=0||low<0){show("productMessage","Please enter valid product details.","error");return;}
+ if(state.products.some(p=>p.name.toLowerCase()===name.toLowerCase())){show("productMessage","A product with this name already exists.","error");return;}
+ state.products.push({id:crypto.randomUUID(),name,sku,price,lowStock:low,qty:0,avgCost:0});save();e.target.reset();document.getElementById("lowStock").value=5;renderAll();show("productMessage","Product added. Record a stock purchase to add quantity.","success");
+});
+document.getElementById("purchaseForm").addEventListener("submit",e=>{
+ e.preventDefault();const p=state.products.find(x=>x.id===document.getElementById("purchaseProduct").value),qty=Number(document.getElementById("purchaseQty").value),cost=Number(document.getElementById("purchaseUnitCost").value),pay=document.getElementById("purchasePayment").value,date=document.getElementById("purchaseDate").value;
+ if(!p||!Number.isInteger(qty)||qty<=0||cost<=0||!date){show("purchaseMessage","Enter a product, valid quantity, cost, and date.","error");return;}
+ const oldValue=p.qty*p.avgCost,newValue=qty*cost,totalQty=p.qty+qty,totalCost=oldValue+newValue,amount=Math.round(newValue*100)/100;
+ p.avgCost=totalCost/totalQty;p.qty=totalQty;
+ post(date,"Stock purchase: "+p.name,[{accountId:"inventory",debit:amount,credit:0},{accountId:pay,debit:0,credit:amount}]);
+ e.target.reset();document.getElementById("purchaseDate").value=today();show("purchaseMessage","Purchase saved. Inventory quantity and accounting balances updated.","success");
+});
+document.getElementById("saleForm").addEventListener("submit",e=>{
+ e.preventDefault();const p=state.products.find(x=>x.id===document.getElementById("saleProduct").value),qty=Number(document.getElementById("saleQty").value),price=Number(document.getElementById("saleUnitPrice").value),pay=document.getElementById("salePayment").value,date=document.getElementById("saleDate").value;
+ if(!p||!Number.isInteger(qty)||qty<=0||price<=0||!date){show("saleMessage","Enter a product, valid quantity, selling price, and date.","error");return;}
+ if(qty>p.qty){show("saleMessage","Not enough stock. Available quantity: "+p.qty,"error");return;}
+ const revenue=Math.round(qty*price*100)/100,cost=Math.round(qty*p.avgCost*100)/100;
+ p.qty-=qty;
+ post(date,"Sale: "+p.name,[{accountId:pay,debit:revenue,credit:0},{accountId:"sales",debit:0,credit:revenue},...(cost>0?[{accountId:"cogs",debit:cost,credit:0},{accountId:"inventory",debit:0,credit:cost}]:[])]);
+ e.target.reset();document.getElementById("saleDate").value=today();show("saleMessage","Sale saved. Stock reduced and Sales Revenue/COGS recorded automatically.","success");
+});
+document.getElementById("saleProduct").addEventListener("change",e=>{const p=state.products.find(x=>x.id===e.target.value);if(p)document.getElementById("saleUnitPrice").value=p.price;});
+document.getElementById("purchaseForm").addEventListener("reset",()=>{});
+document.getElementById("debitForm").addEventListener("submit",e=>{
+ e.preventDefault();const date=document.getElementById("debitDate").value,accountId=document.getElementById("debitAccount").value,amount=Number(document.getElementById("debitAmount").value);
+ if(!date||amount<=0)return;state.pendingDebits.push({id:crypto.randomUUID(),date,accountId,amount:Math.round(amount*100)/100});save();e.target.reset();document.getElementById("debitDate").value=today();renderAll();show("debitMessage","Debit saved as pending. Match it with an equal credit entry.","success");
+});
+document.getElementById("creditForm").addEventListener("submit",e=>{
+ e.preventDefault();const date=document.getElementById("creditDate").value,accountId=document.getElementById("creditAccount").value,amount=Number(document.getElementById("creditAmount").value);
+ if(!date||amount<=0)return;state.pendingCredits.push({id:crypto.randomUUID(),date,accountId,amount:Math.round(amount*100)/100});save();e.target.reset();document.getElementById("creditDate").value=today();renderAll();show("creditMessage","Credit saved as pending. Match it with an equal debit entry.","success");
+});
+document.querySelectorAll("#navigation button").forEach(btn=>btn.addEventListener("click",()=>{
+ document.querySelectorAll("#navigation button").forEach(b=>b.classList.toggle("active",b===btn));
+ document.querySelectorAll(".page").forEach(p=>p.classList.toggle("hidden",p.id!==btn.dataset.page));
+}));
+["debitAccount","creditAccount"].forEach(fillAccountSelect);
+["purchaseDate","saleDate","debitDate","creditDate"].forEach(id=>document.getElementById(id).value=today());
+renderAll();
+</script>
+</body></html>
